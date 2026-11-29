@@ -249,6 +249,7 @@ public class PlayerCombat : MonoBehaviour
             if (Mathf.Abs(dir.x) < 0.01f) dir.x = Facing;
 
             target.TakeDamage(step.damage, dir, step.knockback);
+            Debug.LogFormat("[Combat] Nhân vật đã đánh trúng {0}: {1} sát thương cận chiến.", c.name, step.damage);
             hit = true;
         }
 

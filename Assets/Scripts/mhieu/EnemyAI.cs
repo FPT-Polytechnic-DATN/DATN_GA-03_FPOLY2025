@@ -193,7 +193,10 @@ public class EnemyAI : MonoBehaviour
         {
             IDamageable target = hit.GetComponentInParent<IDamageable>();
             if (target != null && !target.IsDead)
+            {
                 target.TakeDamage(attackDamage, new Vector2(facing, 0f), attackKnockback);
+                Debug.LogFormat("[Combat] Quái {0} đã đánh trúng nhân vật: {1} sát thương.", gameObject.name, attackDamage);
+            }
         }
 
         yield return new WaitForSeconds(recoveryTime);

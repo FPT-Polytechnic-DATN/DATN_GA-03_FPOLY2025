@@ -435,6 +435,7 @@ public class PlayerController : MonoBehaviour
     private IEnumerator IFrameRoutine()
     {
         isInvincible = true;
+        if (TryGetComponent(out Health health)) health.externalInvincible = true;
         OnInvincibilityChanged?.Invoke(true);
 
         float elapsed = 0f;
@@ -472,6 +473,7 @@ public class PlayerController : MonoBehaviour
         }
 
         isInvincible = false;
+        if (health != null) health.externalInvincible = false;
         OnInvincibilityChanged?.Invoke(false);
     }
     #endregion
