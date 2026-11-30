@@ -1,0 +1,25 @@
+* text=auto
+
+# Keep Unity text assets consistent across Windows and Unix.
+*.cs text eol=lf
+*.cginc text eol=lf
+*.compute text eol=lf
+*.shader text eol=lf
+*.hlsl text eol=lf
+*.asmdef text eol=lf
+*.asmref text eol=lf
+*.json text eol=lf
+*.inputactions text eol=lf
+*.meta text eol=lf
+*.asset text eol=lf
+*.unity text eol=lf
+*.prefab text eol=lf
+*.mat text eol=lf
+*.controller text eol=lf
+*.anim text eol=lf
+*.overrideController text eol=lf
+*.physicMaterial text eol=lf
+*.renderTexture text eol=lf
+*.lighting text eol=lf
+*.guiskin text eol=lf
+*.playable text eol=lf

@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 568ae70e730d0534a850f0e6ec3dc956, type: 3}
+  m_Name: Rune_Wunjo
+  m_EditorClassIdentifier: Assembly-CSharp::RuneData
+  runeId: wunjo
+  displayName: Wunjo
+  glyph: "\u16B9"
+  meaning: "H\xE2n hoan"
+  rarity: 1
+  cost: 2
+  icon: {fileID: 0}
+  lore: "Ni\u1EC1m vui chi\u1EBFn th\u1EAFng, th\u1EE9 t\u1EEBng khi\u1EBFn c\xF4
+    th\u1EA5y m\xECnh c\xF2n s\u1ED1ng."
+  modifiers:
+  - stat: 3
+    mode: 0
+    value: 1

@@ -104,8 +104,18 @@ public class Health : MonoBehaviour, IDamageable
 
     public void Heal(int amount)
     {
-        if (IsDead) return;
+        if (IsDead || amount <= 0) return;
         Current = Mathf.Min(maxHealth, Current + amount);
+        HealthChanged?.Invoke(Current, maxHealth);
+    }
+
+    public void SetMaxHealth(int value, bool resetCurrentHealth = false)
+    {
+        baseMaxHealth = Mathf.Max(1, value);
+        maxHealth = Mathf.Max(1, Mathf.RoundToInt(stats != null
+            ? stats.Get(StatType.MaxHealth, baseMaxHealth)
+            : baseMaxHealth));
+        Current = resetCurrentHealth ? maxHealth : Mathf.Min(Current, maxHealth);
         HealthChanged?.Invoke(Current, maxHealth);
     }
 

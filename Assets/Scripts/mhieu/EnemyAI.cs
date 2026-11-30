@@ -46,6 +46,9 @@ public class EnemyAI : MonoBehaviour
 
     [Header("Chết")]
     [SerializeField] private float destroyDelay = 1.5f;
+    [Range(0f, 1f)]
+    [SerializeField] private float runeDropChance = 0.5f;
+    [SerializeField] private RuneData[] runeDropPool;
 
     public State Current { get; private set; } = State.Patrol;
 
@@ -242,6 +245,16 @@ public class EnemyAI : MonoBehaviour
         Stop();
         foreach (Collider2D c in GetComponentsInChildren<Collider2D>()) c.enabled = false;
         rb.simulated = false;
+
+        if (runeDropPool != null && runeDropPool.Length > 0 && Random.value < runeDropChance)
+        {
+            RuneData droppedRune = runeDropPool[Random.Range(0, runeDropPool.Length)];
+            if (droppedRune != null)
+                RunePickup.Spawn(droppedRune, transform.position, sprite != null ? sprite.sprite : null);
+            else
+                Debug.LogWarningFormat(this, "[EnemyAI] {0} có rune trống trong danh sách rơi.", gameObject.name);
+        }
+
         Destroy(gameObject, destroyDelay);
     }
 

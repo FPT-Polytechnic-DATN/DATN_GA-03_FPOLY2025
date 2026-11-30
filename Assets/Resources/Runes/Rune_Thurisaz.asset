@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 568ae70e730d0534a850f0e6ec3dc956, type: 3}
+  m_Name: Rune_Thurisaz
+  m_EditorClassIdentifier: Assembly-CSharp::RuneData
+  runeId: thurisaz
+  displayName: Thurisaz
+  glyph: "\u16A6"
+  meaning: "Gai nh\u1ECDn"
+  rarity: 1
+  cost: 2
+  icon: {fileID: 0}
+  lore: "C\u01A1n gi\u1EADn c\u1EE7a ng\u01B0\u1EDDi t\u1EEBng b\u1ECB ph\u1EA3n
+    b\u1ED9i, s\u1EAFc nh\u01B0 gai."
+  modifiers:
+  - stat: 7
+    mode: 1
+    value: 0.25
+  - stat: 13
+    mode: 1
+    value: 0.2
