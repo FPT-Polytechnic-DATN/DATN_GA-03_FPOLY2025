@@ -84,6 +84,7 @@ public class Health : MonoBehaviour, IDamageable
         Current = Mathf.Max(0, Current - amount);
         invincibleUntil = Time.time + invincibleTime;
         HealthChanged?.Invoke(Current, maxHealth);
+        Debug.LogFormat("[Health] {0} nhận {1} sát thương. Máu còn {2}/{3}", gameObject.name, amount, Current, maxHealth);
 
         if (receiveKnockback && knockback > 0f)
         {
@@ -96,14 +97,25 @@ public class Health : MonoBehaviour, IDamageable
         if (Current <= 0)
         {
             IsDead = true;
+            Debug.LogFormat("[Health] {0} đã chết.", gameObject.name);
             Died?.Invoke();
         }
     }
 
     public void Heal(int amount)
     {
-        if (IsDead) return;
+        if (IsDead || amount <= 0) return;
         Current = Mathf.Min(maxHealth, Current + amount);
+        HealthChanged?.Invoke(Current, maxHealth);
+    }
+
+    public void SetMaxHealth(int value, bool resetCurrentHealth = false)
+    {
+        baseMaxHealth = Mathf.Max(1, value);
+        maxHealth = Mathf.Max(1, Mathf.RoundToInt(stats != null
+            ? stats.Get(StatType.MaxHealth, baseMaxHealth)
+            : baseMaxHealth));
+        Current = resetCurrentHealth ? maxHealth : Mathf.Min(Current, maxHealth);
         HealthChanged?.Invoke(Current, maxHealth);
     }
 

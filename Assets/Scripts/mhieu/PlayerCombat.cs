@@ -74,6 +74,7 @@ public class PlayerCombat : MonoBehaviour
     public int Energy { get; private set; }
     public int MaxEnergy => maxEnergy;
     public bool IsAttacking { get; private set; }
+    public bool InputLocked { get; set; }
     public event Action<int, int> EnergyChanged;
 
     private Rigidbody2D rb;
@@ -99,7 +100,7 @@ public class PlayerCombat : MonoBehaviour
 
     private void Update()
     {
-        if (health.IsDead) return;
+        if (InputLocked || health.IsDead) return;
 
         if (WasMeleePressedThisFrame())
             attackBufferedUntil = Time.time + inputBuffer;
@@ -249,6 +250,7 @@ public class PlayerCombat : MonoBehaviour
             if (Mathf.Abs(dir.x) < 0.01f) dir.x = Facing;
 
             target.TakeDamage(step.damage, dir, step.knockback);
+            Debug.LogFormat("[Combat] Nhân vật đã đánh trúng {0}: {1} sát thương cận chiến.", c.name, step.damage);
             hit = true;
         }
 

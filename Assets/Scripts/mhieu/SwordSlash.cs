@@ -60,6 +60,7 @@ public class SwordSlash : MonoBehaviour
             if (target != null && !target.IsDead)
             {
                 target.TakeDamage(damage, new Vector2(direction, 0f), knockback);
+                Debug.LogFormat("[Combat] Nhân vật đã đánh trúng {0} bằng kiếm khí: {1} sát thương.", other.name, damage);
                 if (!piercing) Destroy(gameObject);
             }
         }

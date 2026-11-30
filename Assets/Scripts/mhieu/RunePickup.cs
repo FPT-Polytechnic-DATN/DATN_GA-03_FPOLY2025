@@ -9,6 +9,41 @@ public class RunePickup : MonoBehaviour
     [Tooltip("Gắn âm thanh, hiệu ứng hạt, popup lore...")]
     [SerializeField] private UnityEvent onCollected;
 
+    public void Initialize(RuneData data)
+    {
+        rune = data;
+    }
+
+    public static RunePickup Spawn(RuneData data, Vector3 position, Sprite fallbackSprite = null)
+    {
+        if (data == null)
+        {
+            Debug.LogError("[RunePickup] Không thể tạo rune rơi vì RuneData đang trống.");
+            return null;
+        }
+
+        var pickup = new GameObject("RunePickup_" + data.displayName);
+        pickup.transform.position = position;
+
+        var renderer = pickup.AddComponent<SpriteRenderer>();
+        renderer.sprite = data.icon != null ? data.icon : fallbackSprite;
+        renderer.color = new Color(1f, 0.75f, 0.2f, 1f);
+        if (renderer.sprite == null)
+            Debug.LogWarning("[RunePickup] Rune không có icon và không có sprite dự phòng; pickup sẽ không nhìn thấy.", pickup);
+
+        var collider = pickup.AddComponent<CircleCollider2D>();
+        collider.isTrigger = true;
+        collider.radius = 0.35f;
+
+        var body = pickup.AddComponent<Rigidbody2D>();
+        body.bodyType = RigidbodyType2D.Kinematic;
+        body.gravityScale = 0f;
+
+        var script = pickup.AddComponent<RunePickup>();
+        script.Initialize(data);
+        return script;
+    }
+
     private void Reset()
     {
         GetComponent<Collider2D>().isTrigger = true;

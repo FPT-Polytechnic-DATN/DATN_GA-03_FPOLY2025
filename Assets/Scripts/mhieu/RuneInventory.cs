@@ -46,6 +46,7 @@ public class RuneInventory : MonoBehaviour
     private void Awake()
     {
         if (stats == null) stats = GetComponent<PlayerStats>();
+        SaveManager.Instance.RestoreRunesForCurrentScene(this);
     }
 
     public bool Has(RuneData rune) => rune != null && owned.Contains(rune);
@@ -57,6 +58,7 @@ public class RuneInventory : MonoBehaviour
         owned.Add(rune);
         RuneAcquired?.Invoke(rune);
         Changed?.Invoke();
+        SaveProgress();
         return true;
     }
 
@@ -64,6 +66,7 @@ public class RuneInventory : MonoBehaviour
     {
         bonusCapacity += amount;
         Changed?.Invoke();
+        SaveProgress();
     }
 
     public bool CanEquip(RuneData rune, out string reason)
@@ -82,6 +85,7 @@ public class RuneInventory : MonoBehaviour
         equipped.Add(rune);
         stats.SetModifiers(rune, rune.modifiers);
         Changed?.Invoke();
+        SaveProgress();
         return true;
     }
 
@@ -92,7 +96,14 @@ public class RuneInventory : MonoBehaviour
         equipped.Remove(rune);
         stats.RemoveModifiers(rune);
         Changed?.Invoke();
+        SaveProgress();
         return true;
+    }
+
+    private void SaveProgress()
+    {
+        if (!SaveManager.Instance.SaveProgress(transform.position, this))
+            Debug.LogWarning("[RuneInventory] Không lưu được thay đổi inventory.", this);
     }
 
     // ---------- LƯU / TẢI (nối vào hệ thống lưu game ở checkpoint) ----------

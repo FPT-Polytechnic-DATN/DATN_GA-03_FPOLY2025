@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 568ae70e730d0534a850f0e6ec3dc956, type: 3}
+  m_Name: Rune_Hagalaz
+  m_EditorClassIdentifier: Assembly-CSharp::RuneData
+  runeId: hagalaz
+  displayName: Hagalaz
+  glyph: "\u16BA"
+  meaning: "Tai \u01B0\u01A1ng"
+  rarity: 3
+  cost: 1
+  icon: {fileID: 0}
+  lore: "M\u01B0a \u0111\xE1 kh\xF4ng ch\u1ECDn ng\u01B0\u1EDDi. S\u1EE9c m\u1EA1nh
+    n\xE0y c\u0169ng v\u1EADy."
+  modifiers:
+  - stat: 7
+    mode: 1
+    value: 0.5
+  - stat: 0
+    mode: 1
+    value: -0.3

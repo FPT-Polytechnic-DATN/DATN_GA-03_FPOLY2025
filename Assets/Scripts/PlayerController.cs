@@ -78,14 +78,16 @@ public class PlayerController : MonoBehaviour
     private Rigidbody2D rb;
     private Collider2D col;
     private SpriteRenderer spriteRenderer;
+    private Health health;
 
     // Trạng thái di chuyển
     private float horizontalInput;
     private bool isFacingRight = true;
 
-    // Trạng thái nhảy & giới hạn Double Jump
+    // Số lần nhảy đã dùng được đặt lại khi chạm đất; rune có thể tăng giới hạn.
     private bool isGrounded;
-    private bool canDoubleJump;
+    private int jumpsUsed;
+    private PlayerStats stats;
     private float lastJumpTime;
     private const float JUMP_COOLDOWN = 0.15f; // Khoảng thời gian chống nhận nhầm đất khi vừa cất cánh
     private bool jumpRequest;
@@ -104,6 +106,7 @@ public class PlayerController : MonoBehaviour
 
     // Trạng thái sống / chết
     private bool isDead;
+    public bool InputLocked { get; set; }
 
     // Trạng thái bị khựng (Stun / Hitstun)
     private bool isStunned;
@@ -131,13 +134,18 @@ public class PlayerController : MonoBehaviour
     public Animator Animator => animator;
     public string CurrentAnimState => currentAnimState;
     public bool IsGrounded => isGrounded;
-    public bool CanDoubleJump => canDoubleJump;
-    public int JumpsRemaining => isGrounded ? 2 : (canDoubleJump ? 1 : 0);
+    public bool CanDoubleJump => isGrounded || (jumpsUsed > 0 && jumpsUsed < MaximumJumps);
+    public int JumpsRemaining => isGrounded
+        ? MaximumJumps
+        : jumpsUsed > 0 ? Mathf.Max(0, MaximumJumps - jumpsUsed) : 0;
     public bool IsDashing => isDashing;
     public bool IsInvincible => isInvincible;
     public bool CanDash => canDash;
     public int FacingDirection => isFacingRight ? 1 : -1;
-    public float MoveSpeed => moveSpeed;
+    public float MoveSpeed => stats != null ? stats.Get(StatType.MoveSpeed, moveSpeed) : moveSpeed;
+    private int MaximumJumps => 1 + (stats != null
+        ? Mathf.Max(0, Mathf.FloorToInt(stats.Get(StatType.ExtraJumps, 0f)))
+        : 0);
 
     // Events thông báo hành động (dành cho âm thanh, hiệu ứng hạt, camera shake...)
     public System.Action OnJump;
@@ -156,6 +164,8 @@ public class PlayerController : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         col = GetComponent<Collider2D>();
         spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        health = GetComponent<Health>();
+        stats = GetComponent<PlayerStats>();
 
         // Thiết lập chuẩn cho Rigidbody2D để di chuyển mượt mà và không bị xoay tròn
         rb.freezeRotation = true;
@@ -178,7 +188,7 @@ public class PlayerController : MonoBehaviour
         groundFilter.SetLayerMask(groundLayer);
         groundFilter.useTriggers = false;
 
-        canDoubleJump = true;
+        jumpsUsed = 0;
 
         // Tự động tìm Animator nếu chưa gán
         if (animator == null)
@@ -191,8 +201,28 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    private void OnEnable()
+    {
+        if (health == null) health = GetComponent<Health>();
+        if (health != null)
+        {
+            health.HealthChanged += SyncHealth;
+            health.Died += HandleHealthDeath;
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (health != null)
+        {
+            health.HealthChanged -= SyncHealth;
+            health.Died -= HandleHealthDeath;
+        }
+    }
+
     private void Start()
     {
+        if (health != null) SyncHealth(health.Current, health.Max);
         InitSwordCollider();
 
         if (animator == null)
@@ -292,6 +322,13 @@ public class PlayerController : MonoBehaviour
     /// </summary>
     private void ProcessInputs()
     {
+        if (InputLocked)
+        {
+            horizontalInput = 0f;
+            jumpRequest = false;
+            return;
+        }
+
         if (isDead || isStunned)
         {
             horizontalInput = 0f;
@@ -374,7 +411,7 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        float targetVelocityX = horizontalInput * moveSpeed;
+        float targetVelocityX = horizontalInput * MoveSpeed;
 
 #if UNITY_6000_0_OR_NEWER
         rb.linearVelocity = new Vector2(targetVelocityX, rb.linearVelocity.y);
@@ -488,38 +525,40 @@ public class PlayerController : MonoBehaviour
         // Khi đã thực sự đáp đất: HỒI LẠI QUYỀN DOUBLE JUMP
         if (isGrounded)
         {
-            canDoubleJump = true;
+            jumpsUsed = 0;
         }
     }
 
-    /// <summary>
-    /// Xử lý logic Nhảy từ đất và Double Jump trên không.
-    /// Khi đã double jump thì KHÓA HOÀN TOÀN cho tới khi đáp đất.
-    /// </summary>
+    /// <summary>Nhảy một lần mặc định; mỗi ExtraJumps từ rune cho thêm một lần nhảy trên không.</summary>
     private void HandleJump()
     {
-        if (isDead || isStunned) return;
+        if (isDead || isStunned || isDashing) return;
 
         if (isGrounded)
+            jumpsUsed = 0;
+
+        bool isFirstJump = isGrounded && jumpsUsed == 0;
+        if (isFirstJump)
         {
-            // Nhảy lần 1 từ mặt đất
-            ExecuteJump(jumpForce);
-            isGrounded = false;
-            canDoubleJump = true; // Cho phép thực hiện 1 lần Double Jump khi đang trên không
-            lastJumpTime = Time.time;
-            ChangeAnimationState(ANIM_JUMP, forceRestart: true);
+            jumpsUsed = 0;
+        }
+        else if (jumpsUsed == 0 || jumpsUsed >= MaximumJumps)
+        {
+            return;
+        }
+
+        float baseForce = isFirstJump ? jumpForce : doubleJumpForce;
+        float force = stats != null ? stats.Get(StatType.JumpForce, baseForce) : baseForce;
+        ExecuteJump(force);
+        jumpsUsed++;
+        isGrounded = false;
+        lastJumpTime = Time.time;
+        ChangeAnimationState(ANIM_JUMP, forceRestart: true);
+
+        if (isFirstJump)
             OnJump?.Invoke();
-        }
-        else if (canDoubleJump)
-        {
-            // Nhảy lần 2 (Double Jump) trên không
-            ExecuteJump(doubleJumpForce);
-            canDoubleJump = false; // ĐÃ DOUBLE JUMP -> KHÓA CHẶT, SPAM SPACE SẼ KHÔNG NHẢY NỮA CHO ĐẾN KHI CHẠM ĐẤT!
-            lastJumpTime = Time.time;
-            ChangeAnimationState(ANIM_JUMP, forceRestart: true);
+        else
             OnDoubleJump?.Invoke();
-        }
-        // Nếu không chạm đất VÀ canDoubleJump == false: Bỏ qua hoàn toàn, không nhảy được!
     }
 
     private void ExecuteJump(float force)
@@ -570,7 +609,10 @@ public class PlayerController : MonoBehaviour
 
         // Lướt về hướng nhân vật đang nhìn (+1 nếu nhìn phải, -1 nếu nhìn trái)
         float dashDirection = FacingDirection;
-        float dashVelocityX = dashDirection * dashSpeed;
+        float effectiveDashSpeed = stats != null ? stats.Get(StatType.DashSpeed, dashSpeed) : dashSpeed;
+        float effectiveDashCooldown = stats != null ? stats.Get(StatType.DashCooldown, dashCooldown) : dashCooldown;
+        effectiveDashCooldown = Mathf.Max(dashDuration, effectiveDashCooldown);
+        float dashVelocityX = dashDirection * effectiveDashSpeed;
 
 #if UNITY_6000_0_OR_NEWER
         rb.linearVelocity = new Vector2(dashVelocityX, 0f);
@@ -585,7 +627,7 @@ public class PlayerController : MonoBehaviour
         isDashing = false;
 
         // Chờ hết thời gian hồi chiêu (dashCooldown) để được lướt tiếp
-        float remainingCooldown = Mathf.Max(0f, dashCooldown - dashDuration);
+        float remainingCooldown = Mathf.Max(0f, effectiveDashCooldown - dashDuration);
         if (remainingCooldown > 0f)
         {
             yield return new WaitForSeconds(remainingCooldown);
@@ -600,9 +642,14 @@ public class PlayerController : MonoBehaviour
     private IEnumerator IFrameRoutine()
     {
         isInvincible = true;
+        if (TryGetComponent(out Health health)) health.externalInvincible = true;
         OnInvincibilityChanged?.Invoke(true);
 
         float elapsed = 0f;
+        float effectiveIFrameDuration = stats != null
+            ? stats.Get(StatType.IFrameDuration, iFrameDuration)
+            : iFrameDuration;
+        effectiveIFrameDuration = Mathf.Max(0f, effectiveIFrameDuration);
         Color normalColor = Color.white;
         Color flashColor = new Color(1f, 1f, 1f, 0.4f); // Bán trong suốt khi bất tử
 
@@ -613,7 +660,7 @@ public class PlayerController : MonoBehaviour
         }
 
         // Nhấp nháy trong suốt thời gian i-frame (1s)
-        while (elapsed < iFrameDuration)
+        while (elapsed < effectiveIFrameDuration)
         {
             if (spriteRenderer != null)
             {
@@ -637,6 +684,7 @@ public class PlayerController : MonoBehaviour
         }
 
         isInvincible = false;
+        if (health != null) health.externalInvincible = false;
         OnInvincibilityChanged?.Invoke(false);
     }
     #endregion
@@ -714,7 +762,13 @@ public class PlayerController : MonoBehaviour
     /// <param name="damage">Lượng sát thương trừ vào máu</param>
     public void TakeDamage(float damage)
     {
-        if (isDead) return;
+        if (isDead || damage <= 0f) return;
+
+        if (health != null)
+        {
+            health.TakeDamage(Mathf.CeilToInt(damage), Vector2.zero, 0f);
+            return;
+        }
 
         currentHealth = Mathf.Max(0f, currentHealth - damage);
         OnHealthChanged?.Invoke(currentHealth, maxHealth);
@@ -730,7 +784,13 @@ public class PlayerController : MonoBehaviour
     /// </summary>
     public void Heal(float amount)
     {
-        if (isDead) return;
+        if (isDead || amount <= 0f) return;
+
+        if (health != null)
+        {
+            health.Heal(Mathf.CeilToInt(amount));
+            return;
+        }
 
         currentHealth = Mathf.Min(maxHealth, currentHealth + amount);
         OnHealthChanged?.Invoke(currentHealth, maxHealth);
@@ -741,12 +801,37 @@ public class PlayerController : MonoBehaviour
     /// </summary>
     public void SetMaxHealth(float newMaxHealth, bool resetCurrentHealth = false)
     {
+        if (health != null)
+        {
+            health.SetMaxHealth(Mathf.RoundToInt(newMaxHealth), resetCurrentHealth);
+            return;
+        }
+
         maxHealth = Mathf.Max(1f, newMaxHealth);
         if (resetCurrentHealth || currentHealth > maxHealth)
         {
             currentHealth = maxHealth;
         }
         OnHealthChanged?.Invoke(currentHealth, maxHealth);
+    }
+
+    private void SyncHealth(int current, int maximum)
+    {
+        currentHealth = current;
+        maxHealth = maximum;
+        OnHealthChanged?.Invoke(currentHealth, maxHealth);
+    }
+
+    private void HandleHealthDeath()
+    {
+        if (isDead) return;
+
+        isDead = true;
+        currentHealth = 0f;
+        horizontalInput = 0f;
+        Debug.Log("[PlayerController] Player da bi tieu diet!");
+        OnPlayerDeath?.Invoke();
+        ChangeAnimationState(ANIM_DEAD, forceRestart: true);
     }
 
     /// <summary>
@@ -822,6 +907,7 @@ public class PlayerController : MonoBehaviour
     {
         transform.position = respawnPosition;
         isDead = false;
+        if (health != null) health.ResetHealth();
         currentHealth = maxHealth;
         canDash = true;
         isDashing = false;
@@ -895,7 +981,7 @@ public class PlayerController : MonoBehaviour
         {
             Gizmos.color = Color.green;
         }
-        else if (canDoubleJump)
+        else if (CanDoubleJump)
         {
             Gizmos.color = Color.yellow;
         }
